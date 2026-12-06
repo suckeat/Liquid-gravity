@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="description" content="Liquid Gravity - Alchemist Overdrive: Game puzzle fisika cairan berbasis massa jenis, reaksi kimia, overdrive mode, tantangan level, dan toko kustomisasi." />
+  <meta property="og:title" content="Liquid Gravity - Alchemist Overdrive" />
+  <meta property="og:description" content="Jatuhkan cairan sesuai massa jenis, picu reaksi uap & ledakan api, aktifkan Overdrive 2x, dan kalahkan rekor temanmu!" />
+  <meta property="og:type" content="website" />
+  <title>Liquid Gravity — Alchemist Overdrive</title>
+  <style>
+    :root {
+      --bg-outer: #050811;
+      --bg-panel: rgba(15, 23, 42, 0.82);
+      --border-glass: rgba(148, 163, 184, 0.2);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 0%, #111b33 0%, var(--bg-outer) 75%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      max-height: 920px;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #0b1222 0%, #070b14 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) and (min-height: 640px) {
+      #app-shell {
+        height: min(94vh, 880px);
+        border-radius: 28px;
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(56, 189, 248, 0.08) inset;
+      }
+    }
+
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0.92) 0%, rgba(7, 11, 20, 0.4) 100%);
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .stat-pill .label {
+      color: var(--text-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      display: block;
+      line-height: 1;
+    }
+
+    .stat-pill .value {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .fever-wrap {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .fever-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e, #f59e0b);
+      background-size: 200% 100%;
+      animation: gradientShift 2.5s linear infinite;
+      transition: width 0.18s ease-out;
+    }
+
+    .fever-fill.active {
+      animation: gradientShift 0.7s linear infinite;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.75);
+    }
+
+    .fever-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .mission-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    .mission-banner.visible {
+      display: flex;
+    }
+
+    .challenge-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .challenge-banner.visible {
+      display: flex;
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .legend-strip {
+      position: relative;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 4px 10px;
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(7, 11, 20, 0.75);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .legend-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+
+    .legend-dot i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .bottom-dock {
+      position: relative;
+      z-index: 10;
+      padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, rgba(7, 11, 20, 0.98) 0%, rgba(11, 18, 34, 0.9) 100%);
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .power-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .power-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border-glass);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .power-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .power-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .power-btn .p-icon {
+      font-size: 16px;
+      line-height: 1.1;
+    }
+
+    .power-btn .p-badge {
+      font-size: 9px;
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    .nav-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      padding: 7px 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(5, 8, 17, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(20, 30, 54, 0.96), rgba(11, 17, 32, 0.98));
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 4px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, #0284c7, #6366f1);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.75);
+      color: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-gold {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(90deg, #d97706, #f59e0b);
+      color: #090d16;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .level-card {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(15, 23, 42, 0.8);
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .level-card.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .level-card.cleared {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .shop-chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #38bdf8;
+      color: #06101d;
+    }
+
+    .shop-chip.equipped {
+      background: #10b981;
+      color: #052016;
+    }
+
+    .shop-chip.locked-btn {
+      background: #f59e0b;
+      color: #1c1102;
+    }
+
+    .toast {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .stack-gap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .summary-line:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="toast" class="toast">Pesan</div>
+
+    <!-- TOP HUD -->
+    <header class="top-bar">
+      <div class="hud-row">
+        <div class="stat-pill">
+          <div>
+            <span class="label">Skor</span>
+            <span class="value" id="hudScore">0</span>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <div>
+            <span class="label">Best</span>
+            <span class="value" id="hudBest" style="color:#38bdf8;">0</span>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <div>
+            <span class="label">Koin</span>
+            <span class="value" id="hudCoins" style="color:#fbbf24;">100</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="icon-btn" id="btnSound" title="Suara">🔊</button>
+          <button class="icon-btn" id="btnPause" title="Jeda">⏸</button>
+        </div>
+      </div>
+
+      <div class="fever-wrap">
+        <div class="fever-fill" id="feverFill"></div>
+        <div class="fever-text" id="feverText">OVERDRIVE METER (0%)</div>
+      </div>
+
+      <div class="mission-banner" id="missionBanner">
+        <span id="missionText">Mode Endless</span>
+        <span id="missionProgress">∞</span>
+      </div>
+
+      <div class="challenge-banner" id="challengeBanner">
+        <span id="challengeText">Target Tantangan: 0</span>
+        <span id="challengeStatus">Menantang</span>
+      </div>
+    </header>
+
+    <!-- GAME STAGE -->
+    <main class="canvas-stage">
+      <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- DENSITY LEGEND -->
+    <div class="legend-strip">
+      <span class="legend-dot"><i style="background:#f59e0b;"></i>Minyak 0.7</span>
+      <span class="legend-dot"><i style="background:#38bdf8;"></i>Air 1.0</span>
+      <span class="legend-dot"><i style="background:#a855f7;"></i>Sirup 1.4</span>
+      <span class="legend-dot"><i style="background:#ef4444;"></i>Lava 1.8</span>
+      <span class="legend-dot"><i style="background:#cbd5e1;"></i>Merkuri 2.2</span>
+    </div>
+
+    <!-- BOTTOM DOCK -->
+    <footer class="bottom-dock">
+      <div class="power-row">
+        <button class="power-btn" id="pwStir">
+          <span class="p-icon">🌀</span>
+          <span>Aduk Tabung</span>
+          <span class="p-badge" id="pwStirCount">2x</span>
+        </button>
+        <button class="power-btn" id="pwRainbow">
+          <span class="p-icon">🌈</span>
+          <span>Katalis</span>
+          <span class="p-badge" id="pwRainbowCount">2x</span>
+        </button>
+        <button class="power-btn" id="pwEvap">
+          <span class="p-icon">💨</span>
+          <span>Uapkan Atas</span>
+          <span class="p-badge" id="pwEvapCount">2x</span>
+        </button>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" id="navLevels">🎯 Level</button>
+        <button class="nav-btn" id="navShop">🧪 Toko</button>
+        <button class="nav-btn" id="navShare">📤 Tantang</button>
+        <button class="nav-btn" id="navInfo">⚙️ Info</button>
+      </div>
+    </footer>
+
+    <!-- START / HOME OVERLAY -->
+    <div class="overlay active" id="startOverlay">
+      <div class="modal-card">
+        <h1 class="modal-title">LIQUID GRAVITY</h1>
+        <p class="modal-sub">Alchemist Overdrive • Fisika Massa Jenis & Reaksi Cairan</p>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span style="color:#94a3b8;">Aturan Massa Jenis:</span>
+            <strong>Berat tenggelam, ringan mengapung</strong>
+          </div>
+          <div class="summary-line">
+            <span style="color:#94a3b8;">Reaksi Spesial:</span>
+            <strong style="color:#38bdf8;">Lava + Air = Uap</strong> • <strong style="color:#fb923c;">Lava + Minyak = Api</strong>
+          </div>
+          <div class="summary-line">
+            <span style="color:#94a3b8;">Gabungkan 3+ Sejenis:</span>
+            <strong style="color:#c084fc;">Merge & 2x Overdrive</strong>
+          </div>
+        </div>
+
+        <div class="stack-gap">
+          <button class="btn-primary" id="btnPlayEndless">▶ Mulai Mode Endless</button>
+          <button class="btn-secondary" id="btnOpenLevelsFromStart">🎯 Pilih Mode Misi (6 Level)</button>
+          <button class="btn-secondary" id="btnOpenShopFromStart">🧪 Toko Tabung & Skin</button>
+          <button class="btn-secondary" id="btnInstallPwa" style="display:none;">📲 Pasang ke Layar Utama (PWA)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVELS OVERLAY -->
+    <div class="overlay" id="levelsOverlay">
+      <div class="modal-card">
+        <h2 class="modal-title">MODE MISI ALKIMIA</h2>
+        <p class="modal-sub">Selesaikan target reaksi & skor untuk membuka level berikutnya</p>
+        <div class="level-grid" id="levelGrid"></div>
+        <button class="btn-secondary" id="closeLevelsBtn">Kembali</button>
+      </div>
+    </div>
+
+    <!-- SHOP OVERLAY -->
+    <div class="overlay" id="shopOverlay">
+      <div class="modal-card">
+        <h2 class="modal-title">TOKO ALKEMIS</h2>
+        <p class="modal-sub">Koin kamu: <strong id="shopCoinDisplay" style="color:#fbbf24;">0</strong></p>
+
+        <div style="font-size:12px; font-weight:800; color:#94a3b8; margin-bottom:6px;">TEMA TABUNG</div>
+        <div class="shop-list" id="flaskShopList"></div>
+
+        <div style="font-size:12px; font-weight:800; color:#94a3b8; margin-bottom:6px;">GAYA CAIRAN</div>
+        <div class="shop-list" id="liquidShopList"></div>
+
+        <div class="shop-list" id="extraShopList"></div>
+
+        <button class="btn-secondary" id="closeShopBtn">Tutup Toko</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER / ROUND SUMMARY OVERLAY -->
+    <div class="overlay" id="endOverlay">
+      <div class="modal-card">
+        <h2 class="modal-title" id="endTitle">RONDE SELESAI</h2>
+        <p class="modal-sub" id="endSub">Cairan melewati batas atas tabung</p>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Skor Akhir</span>
+            <strong id="endScore">0</strong>
+          </div>
+          <div class="summary-line">
+            <span>Reaksi Terpicu</span>
+            <strong id="endReactions" style="color:#38bdf8;">0</strong>
+          </div>
+          <div class="summary-line">
+            <span>Koin Diperoleh</span>
+            <strong id="endCoinsEarned" style="color:#fbbf24;">+0</strong>
+          </div>
+        </div>
+
+        <div class="stack-gap">
+          <button class="btn-gold" id="btnReviveAd" style="display:none;">🎬 Tonton Iklan & Lanjut Main (Bersihkan Atas)</button>
+          <button class="btn-primary" id="btnRetry">🔄 Main Lagi</button>
+          <button class="btn-secondary" id="btnShareScore">📤 Bagikan Skor & Tantang Teman</button>
+          <button class="btn-secondary" id="btnEndMenu">🏠 Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE / INFO OVERLAY -->
+    <div class="overlay" id="infoOverlay">
+      <div class="modal-card">
+        <h2 class="modal-title">PENGATURAN & INFO</h2>
+        <p class="modal-sub">Liquid Gravity Web Production Edition</p>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Getaran Sentuh (Haptic)</span>
+            <button class="shop-chip" id="toggleHapticBtn">AKTIF</button>
+          </div>
+          <div class="summary-line" style="margin-top:10px;">
+            <span>Status Iklan</span>
+            <strong id="adsStatusText" style="color:#38bdf8;">Portal / Demo Mode</strong>
+          </div>
+        </div>
+
+        <div class="stack-gap">
+          <button class="btn-secondary" id="btnPrivacyPolicy">🔒 Kebijakan Privasi</button>
+          <button class="btn-secondary" id="btnResetSave" style="color:#fda4af; border-color:rgba(244,63,94,0.35);">🗑 Reset Progres Lokal</button>
+          <button class="btn-primary" id="closeInfoBtn">Lanjutkan Bermain</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================
+      // 1. PORTAL SDK BRIDGE & PWA SETUP
+      // =========================================================
+      window.WebPortalBridge = window.WebPortalBridge || {
+        gameplayStart() {
+          // Hook untuk CrazyGames / Poki / GameDistribution SDK
+        },
+        gameplayStop() {
+          // Hook saat jeda atau game over
+        },
+        happyTime() {
+          // Hook momen seru / overdrive / naik level
+        },
+        submitScore(score) {
+          // Hook leaderboard portal jika tersedia
+          return score;
+        },
+        async showRewardedAd(reason = "reward") {
+          // Jika portal SDK menyediakan rewarded ad asli, panggil di sini.
+          // Fallback simulasi ringan untuk browser/GitHub Pages/itch.io:
+          return new Promise((resolve) => {
+            showToast(`Memproses reward (${reason})...`);
+            setTimeout(() => resolve(true), 650);
+          });
+        }
+      };
+
+      // Dynamic Web App Manifest untuk dukungan PWA dari satu file
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0b1222"/><circle cx="52" cy="48" r="22" fill="#38bdf8"/><circle cx="76" cy="74" r="26" fill="#f59e0b"/><circle cx="46" cy="84" r="16" fill="#a855f7"/></svg>`;
+        const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(iconSvg)));
+        const manifest = {
+          name: "Liquid Gravity - Alchemist Overdrive",
+          short_name: "Liquid Gravity",
+          start_url: "./",
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#070b14",
+          theme_color: "#070b14",
+          icons: [{ src: iconUrl, sizes: "128x128", type: "image/svg+xml" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_) {}
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const installBtn = document.getElementById("btnInstallPwa");
+        if (installBtn) installBtn.style.display = "block";
+      });
+
+      // =========================================================
+      // 2. AUDIO SYNTHESIZER (WEB AUDIO API - ZERO EXTERNAL ASSETS)
+      // =========================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+        playDrop() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+        playMerge(combo = 1) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+          const freq = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.16);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+        playReaction(isFire = false) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const bufferSize = Math.floor(ctx.sampleRate * 0.24);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = isFire ? "bandpass" : "highpass";
+          filter.frequency.setValueAtTime(isFire ? 420 : 1400, now);
+          filter.frequency.exponentialRampToValueAtTime(isFire ? 180 : 3200, now + 0.22);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+        }
+        playOverdrive() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sawtooth";
+            const t = now + idx * 0.06;
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.08, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.18);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================
+      // 3. SAVE DATA, LEVELS & SHOP CATALOG
+      // =========================================================
+      const STORAGE_KEY = "liquid_gravity_web_save_v1";
+
+      const DEFAULT_SAVE = {
+        coins: 100,
+        bestScore: 0,
+        unlockedLevel: 1,
+        clearedLevels: [],
+        flaskSkin: "classic",
+        unlockedFlasks: ["classic"],
+        liquidSkin: "pure",
+        unlockedLiquids: ["pure"],
+        noAds: false,
+        soundEnabled: true,
+        hapticEnabled: true,
+        powers: { stir: 2, rainbow: 2, evap: 2 }
+      };
+
+      const FLASK_SKINS = [
+        { id: "classic", name: "Classic Lab", price: 0, frame: "#64748b", glow: "rgba(56,189,248,0.12)", bg: "rgba(15,23,42,0.45)" },
+        { id: "neon", name: "Cyber Neon", price: 250, frame: "#22d3ee", glow: "rgba(34,211,238,0.28)", bg: "rgba(8,25,48,0.55)" },
+        { id: "royal", name: "Royal Gold", price: 500, frame: "#fbbf24", glow: "rgba(251,191,36,0.28)", bg: "rgba(28,20,8,0.55)" },
+        { id: "abyss", name: "Abyssal Void", price: 850, frame: "#c084fc", glow: "rgba(192,132,252,0.3)", bg: "rgba(18,10,36,0.62)" }
+      ];
+
+      const LIQUID_SKINS = [
+        { id: "pure", name: "Pure Alchemist", price: 0, glowBlur: 0, sparkle: false },
+        { id: "bio", name: "Bioluminescent", price: 300, glowBlur: 12, sparkle: false },
+        { id: "stardust", name: "Stardust Glitter", price: 650, glowBlur: 8, sparkle: true }
+      ];
+
+      const LEVELS = [
+        { id: 1, title: "Lv.1 Uap Pertama", desc: "Picu 2 Reaksi Kimia", type: "reactions", target: 2, reward: 120 },
+        { id: 2, title: "Lv.2 Gelombang Merge", desc: "Capai 1.200 Skor", type: "score", target: 1200, reward: 160 },
+        { id: 3, title: "Lv.3 Api & Merkuri", desc: "Picu 4 Reaksi Kimia", type: "reactions", target: 4, reward: 220 },
+        { id: 4, title: "Lv.4 Badai Overdrive", desc: "Capai 2.800 Skor", type: "score", target: 2800, reward: 280 },
+        { id: 5, title: "Lv.5 Ahli Reaksi", desc: "Picu 7 Reaksi Kimia", type: "reactions", target: 7, reward: 360 },
+        { id: 6, title: "Lv.6 Grand Alchemist", desc: "Capai 5.000 Skor", type: "score", target: 5000, reward: 500 }
+      ];
+
+      const LIQUIDS = {
+        oil:     { key: "oil",     name: "Minyak",  density: 0.7, color: "#f59e0b", light: "#fde68a", radius: 16 },
+        water:   { key: "water",   name: "Air",     density: 1.0, color: "#38bdf8", light: "#bae6fd", radius: 17 },
+        syrup:   { key: "syrup",   name: "Sirup",   density: 1.4, color: "#a855f7", light: "#e9d5ff", radius: 18 },
+        lava:    { key: "lava",    name: "Lava",    density: 1.8, color: "#ef4444", light: "#fecaca", radius: 18 },
+        mercury: { key: "mercury", name: "Merkuri", density: 2.2, color: "#cbd5e1", light: "#f8fafc", radius: 17 },
+        rainbow: { key: "rainbow", name: "Katalis", density: 1.0, color: "#ec4899", light: "#fbcfe8", radius: 18 }
+      };
+
+      const SPAWN_POOL = ["oil", "water", "syrup", "lava", "mercury"];
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_SAVE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_SAVE),
+            ...parsed,
+            powers: {
+              ...structuredClone(DEFAULT_SAVE.powers),
+              ...(parsed.powers || {})
+            }
+          };
+        } catch (_) {
+          return structuredClone(DEFAULT_SAVE);
+        }
+      }
+
+      let save = loadSave();
+      sound.enabled = save.soundEnabled;
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+        } catch (_) {}
+      }
+
+      function vibrate(ms = 14) {
+        if (save.hapticEnabled && navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (_) {}
+        }
+      }
+
+      // =========================================================
+      // 4. CHALLENGE LINK PARSING
+      // =========================================================
+      const urlParams = new URLSearchParams(window.location.search);
+      const challengeTarget = parseInt(urlParams.get("challenge") || "0", 10);
+      if (challengeTarget > 0) {
+        const cb = document.getElementById("challengeBanner");
+        cb.classList.add("visible");
+        document.getElementById("challengeText").textContent = `🏆 Target Tantangan Teman: ${challengeTarget.toLocaleString("id-ID")} Poin`;
+      }
+
+      // =========================================================
+      // 5. CANVAS & GAME STATE
+      // =========================================================
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let viewW = 360;
+      let viewH = 540;
+      let dpr = 1;
+
+      const flask = {
+        x: 36,
+        y: 38,
+        w: 288,
+        h: 470,
+        dangerY: 112
+      };
+
+      let drops = [];
+      let particles = [];
+      let popups = [];
+      let nextDropType = "water";
+      let aimX = 180;
+      let canDrop = true;
+      let dropCooldown = 0;
+
+      let gameState = "menu"; // menu | playing | paused | gameover
+      let mode = "endless"; // endless | level
+      let currentLevel = null;
+
+      let score = 0;
+      let reactionsCount = 0;
+      let combo = 0;
+      let comboTimer = 0;
+      let fever = 0; // 0..100
+      let overdriveTimer = 0; // seconds
+      let shakeTimer = 0;
+      let shakeMagnitude = 0;
+      let reviveUsed = false;
+
+      let bonusZone = {
+        x: 180,
+        y: 330,
+        r: 44,
+        vx: 42,
+        phase: 0
+      };
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        viewW = Math.max(280, rect.width);
+        viewH = Math.max(360, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const padX = Math.max(24, viewW * 0.08);
+        flask.w = Math.min(360, viewW - padX * 2);
+        flask.x = (viewW - flask.w) * 0.5;
+        flask.y = Math.max(26, viewH * 0.055);
+        flask.h = Math.max(300, viewH - flask.y - Math.max(24, viewH * 0.045));
+        flask.dangerY = flask.y + 66;
+
+        aimX = Math.max(flask.x + 24, Math.min(flask.x + flask.w - 24, aimX || viewW * 0.5));
+        bonusZone.x = Math.max(flask.x + bonusZone.r + 8, Math.min(flask.x + flask.w - bonusZone.r - 8, bonusZone.x || viewW * 0.5));
+        bonusZone.y = flask.y + flask.h * 0.62;
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================
+      // 6. UI HELPERS & TOAST
+      // =========================================================
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      function updateHUD() {
+        document.getElementById("hudScore").textContent = score.toLocaleString("id-ID");
+        document.getElementById("hudBest").textContent = save.bestScore.toLocaleString("id-ID");
+        document.getElementById("hudCoins").textContent = save.coins.toLocaleString("id-ID");
+        document.getElementById("shopCoinDisplay").textContent = save.coins.toLocaleString("id-ID");
+
+        const feverFill = document.getElementById("feverFill");
+        const feverText = document.getElementById("feverText");
+        if (overdriveTimer > 0) {
+          const pct = Math.max(0, Math.min(100, (overdriveTimer / 10) * 100));
+          feverFill.style.width = `${pct}%`;
+          feverFill.classList.add("active");
+          feverText.textContent = `🔥 OVERDRIVE 2X POIN (${overdriveTimer.toFixed(1)}s)`;
+        } else {
+          feverFill.style.width = `${Math.min(100, fever)}%`;
+          feverFill.classList.remove("active");
+          feverText.textContent = `OVERDRIVE METER (${Math.floor(fever)}%)`;
+        }
+
+        document.getElementById("pwStirCount").textContent = `${save.powers.stir}x`;
+        document.getElementById("pwRainbowCount").textContent = `${save.powers.rainbow}x`;
+        document.getElementById("pwEvapCount").textContent = `${save.powers.evap}x`;
+
+        document.getElementById("pwStir").disabled = save.powers.stir <= 0 || gameState !== "playing";
+        document.getElementById("pwRainbow").disabled = save.powers.rainbow <= 0 || gameState !== "playing";
+        document.getElementById("pwEvap").disabled = save.powers.evap <= 0 || gameState !== "playing";
+
+        const missionBanner = document.getElementById("missionBanner");
+        if (mode === "level" && currentLevel) {
+          missionBanner.classList.add("visible");
+          const curVal = currentLevel.type === "reactions" ? reactionsCount : score;
+          document.getElementById("missionText").textContent = `${currentLevel.title}: ${currentLevel.desc}`;
+          document.getElementById("missionProgress").textContent = `${curVal.toLocaleString("id-ID")} / ${currentLevel.target.toLocaleString("id-ID")}`;
+        } else {
+          missionBanner.classList.remove("visible");
+        }
+
+        if (challengeTarget > 0) {
+          const cs = document.getElementById("challengeStatus");
+          if (score >= challengeTarget) {
+            cs.textContent = "✅ TERKALAHKAN!";
+            cs.style.color = "#34d399";
+          } else {
+            cs.textContent = `Kurang ${(challengeTarget - score).toLocaleString("id-ID")}`;
+            cs.style.color = "#fde68a";
+          }
+        }
+      }
+
+      function setOverlay(id, show) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("active", !!show);
+      }
+
+      function closeAllOverlays() {
+        ["startOverlay", "levelsOverlay", "shopOverlay", "endOverlay", "infoOverlay"].forEach((id) =>
+          setOverlay(id, false)
+        );
+      }
+
+      // =========================================================
+      // 7. GAMEPLAY FLOW & SCORING
+      // =========================================================
+      function pickRandomLiquid() {
+        return SPAWN_POOL[Math.floor(Math.random() * SPAWN_POOL.length)];
+      }
+
+      function startNewGame(selectedMode = "endless", levelObj = null) {
+        mode = selectedMode;
+        currentLevel = levelObj;
+        drops = [];
+        particles = [];
+        popups = [];
+        score = 0;
+        reactionsCount = 0;
+        combo = 0;
+        comboTimer = 0;
+        fever = 0;
+        overdriveTimer = 0;
+        shakeTimer = 0;
+        reviveUsed = false;
+        canDrop = true;
+        dropCooldown = 0;
+        nextDropType = pickRandomLiquid();
+        aimX = flask.x + flask.w * 0.5;
+
+        gameState = "playing";
+        closeAllOverlays();
+        updateHUD();
+        sound.ensureContext();
+        window.WebPortalBridge.gameplayStart();
+      }
+
+      function addScore(basePoints, x, y, label = null) {
+        combo += 1;
+        comboTimer = 2.4;
+
+        const comboMult = 1 + Math.min(2.5, (combo - 1) * 0.2);
+        const overdriveMult = overdriveTimer > 0 ? 2 : 1;
+        const total = Math.round(basePoints * comboMult * overdriveMult);
+
+        score += total;
+        if (score > save.bestScore) {
+          save.bestScore = score;
+        }
+
+        if (overdriveTimer <= 0) {
+          fever = Math.min(100, fever + Math.min(28, 8 + combo * 3));
+          if (fever >= 100) {
+            fever = 0;
+            overdriveTimer = 10;
+            sound.playOverdrive();
+            vibrate(35);
+            showToast("🔥 ALCHEMIST OVERDRIVE AKTIF! 2X POIN!");
+            window.WebPortalBridge.happyTime();
+          }
+        }
+
+        const tag = label ? `${label} +${total}` : `+${total}`;
+        popups.push({
+          x: x || aimX,
+          y: y || flask.y + 120,
+          vy: -46,
+          text: tag,
+          alpha: 1,
+          color: overdriveTimer > 0 ? "#fbbf24" : "#f8fafc"
+        });
+
+        checkLevelCompletion();
+        updateHUD();
+      }
+
+      function checkLevelCompletion() {
+        if (mode !== "level" || !currentLevel || gameState !== "playing") return;
+        const progress = currentLevel.type === "reactions" ? reactionsCount : score;
+        if (progress >= currentLevel.target) {
+          const reward = currentLevel.reward;
+          save.coins += reward;
+          if (!save.clearedLevels.includes(currentLevel.id)) {
+            save.clearedLevels.push(currentLevel.id);
+          }
+          if (currentLevel.id >= save.unlockedLevel && currentLevel.id < LEVELS.length) {
+            save.unlockedLevel = currentLevel.id + 1;
+          }
+          persistSave();
+          finishGame(true, reward);
+        }
+      }
+
+      function finishGame(victory = false, bonusCoins = 0) {
+        if (gameState === "gameover") return;
+        gameState = "gameover";
+        window.WebPortalBridge.gameplayStop();
+        window.WebPortalBridge.submitScore(save.bestScore);
+
+        const earnedFromScore = Math.floor(score / 85);
+        const totalCoins = earnedFromScore + bonusCoins;
+        save.coins += totalCoins;
+        persistSave();
+        updateHUD();
+
+        document.getElementById("endTitle").textContent = victory ? "🎉 MISI TERCAPAI!" : "TABUNG PENUH!";
+        document.getElementById("endSub").textContent = victory
+          ? `Kamu menyelesaikan ${currentLevel.title}`
+          : "Cairan melewati batas garis atas tabung";
+        document.getElementById("endScore").textContent = score.toLocaleString("id-ID");
+        document.getElementById("endReactions").textContent = String(reactionsCount);
+        document.getElementById("endCoinsEarned").textContent = `+${totalCoins.toLocaleString("id-ID")}`;
+
+        const reviveBtn = document.getElementById("btnReviveAd");
+        reviveBtn.style.display = !victory && !reviveUsed ? "block" : "none";
+
+        setOverlay("endOverlay", true);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 130) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.8) * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 30,
+            r: 2.5 + Math.random() * 4,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function triggerShake(mag = 6, dur = 0.22) {
+        shakeMagnitude = Math.max(shakeMagnitude, mag);
+        shakeTimer = Math.max(shakeTimer, dur);
+      }
+
+      // =========================================================
+      // 8. DROP, MERGE & CHEMICAL REACTIONS
+      // =========================================================
+      function createDrop(typeKey, x, y, tier = 1) {
+        const meta = LIQUIDS[typeKey] || LIQUIDS.water;
+        const radius = meta.radius * (1 + (tier - 1) * 0.34);
+        return {
+          id: Math.random().toString(36).slice(2, 9),
+          type: typeKey,
+          tier,
+          radius,
+          density: meta.density * (1 + (tier - 1) * 0.25),
+          x: Math.max(flask.x + radius + 2, Math.min(flask.x + flask.w - radius - 2, x)),
+          y,
+          vx: (Math.random() - 0.5) * 14,
+          vy: 40,
+          merged: false,
+          age: 0,
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      function dropCurrentLiquid() {
+        if (gameState !== "playing" || !canDrop || dropCooldown > 0) return;
+        const d = createDrop(nextDropType, aimX, flask.y + 24, 1);
+        drops.push(d);
+        nextDropType = pickRandomLiquid();
+        canDrop = false;
+        dropCooldown = 0.42;
+        sound.playDrop();
+        vibrate(10);
+      }
+
+      function checkBonusZone(x, y) {
+        const dx = x - bonusZone.x;
+        const dy = y - bonusZone.y;
+        return Math.hypot(dx, dy) <= bonusZone.r + 14;
+      }
+
+      function triggerChemicalReaction(a, b, kind) {
+        a.merged = true;
+        b.merged = true;
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        reactionsCount += 1;
+
+        const isFire = kind === "fire";
+        sound.playReaction(isFire);
+        vibrate(28);
+        triggerShake(isFire ? 9 : 6, 0.25);
+
+        if (isFire) {
+          // Ledakan Api: mendorong tetesan sekitar & memberi bonus besar
+          spawnParticles(mx, my, "#fb923c", 22, 210);
+          spawnParticles(mx, my, "#ef4444", 14, 150);
+          for (const other of drops) {
+            if (other.merged) continue;
+            const dist = Math.hypot(other.x - mx, other.y - my);
+            if (dist < 115 && dist > 1) {
+              const nx = (other.x - mx) / dist;
+              const ny = (other.y - my) / dist;
+              other.vx += nx * 240;
+              other.vy += ny * 240 - 60;
+            }
+          }
+          const bonus = checkBonusZone(mx, my) ? 240 : 140;
+          addScore(bonus, mx, my, checkBonusZone(mx, my) ? "🔥 2X ZONE API!" : "🔥 LEDAKAN API!");
+        } else {
+          // Lava + Air = Uap: gelembung uap melesat ke atas & membersihkan sedikit area atas
+          spawnParticles(mx, my, "#e0f2fe", 20, 175);
+          for (const other of drops) {
+            if (other.merged) continue;
+            const dist = Math.hypot(other.x - mx, other.y - my);
+            if (dist < 95) {
+              other.vy -= 170;
+              other.vx += (Math.random() - 0.5) * 90;
+            }
+          }
+          const bonus = checkBonusZone(mx, my) ? 200 : 115;
+          addScore(bonus, mx, my, checkBonusZone(mx, my) ? "💨 2X ZONE UAP!" : "💨 REAKSI UAP!");
+        }
+      }
+
+      function stepPhysics(dt) {
+        // Bonus ring movement
+        bonusZone.phase += dt * 2.2;
+        bonusZone.x += bonusZone.vx * dt;
+        const minBx = flask.x + bonusZone.r + 8;
+        const maxBx = flask.x + flask.w - bonusZone.r - 8;
+        if (bonusZone.x < minBx) {
+          bonusZone.x = minBx;
+          bonusZone.vx = Math.abs(bonusZone.vx);
+        } else if (bonusZone.x > maxBx) {
+          bonusZone.x = maxBx;
+          bonusZone.vx = -Math.abs(bonusZone.vx);
+        }
+
+        const gravity = 520;
+        const floorY = flask.y + flask.h - 4;
+        const leftWall = flask.x + 4;
+        const rightWall = flask.x + flask.w - 4;
+
+        for (const d of drops) {
+          if (d.merged) continue;
+          d.age += dt;
+          d.phase += dt * 4.5;
+          d.vy += gravity * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+
+          // Damping fluida
+          d.vx *= Math.pow(0.28, dt);
+          d.vy *= Math.pow(0.68, dt);
+
+          // Batas dinding & dasar tabung
+          if (d.x - d.radius < leftWall) {
+            d.x = leftWall + d.radius;
+            d.vx = Math.abs(d.vx) * 0.45;
+          } else if (d.x + d.radius > rightWall) {
+            d.x = rightWall - d.radius;
+            d.vx = -Math.abs(d.vx) * 0.45;
+          }
+
+          if (d.y + d.radius > floorY) {
+            d.y = floorY - d.radius;
+            d.vy = -Math.abs(d.vy) * 0.25;
+          }
+        }
+
+        // Interaksi antar tetesan: massa jenis, reaksi kimia, dan merge
+        for (let i = 0; i < drops.length; i++) {
+          const a = drops[i];
+          if (a.merged) continue;
+
+          for (let j = i + 1; j < drops.length; j++) {
+            const b = drops[j];
+            if (b.merged) continue;
+
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minDist = a.radius + b.radius;
+
+            if (dist < minDist) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = minDist - dist;
+
+              // Cek Reaksi Kimia terlebih dahulu
+              const pair = new Set([a.type, b.type]);
+              if (pair.has("lava") && pair.has("water")) {
+                triggerChemicalReaction(a, b, "steam");
+                break;
+              }
+              if (pair.has("lava") && pair.has("oil")) {
+                triggerChemicalReaction(a, b, "fire");
+                break;
+              }
+
+              // Cek Merge jika tipe sama atau salah satu katalis rainbow (dan tier sama)
+              const canMerge =
+                a.tier === b.tier &&
+                a.tier < 3 &&
+                (a.type === b.type || a.type === "rainbow" || b.type === "rainbow");
+
+              if (canMerge && dist < minDist * 0.78) {
+                a.merged = true;
+                b.merged = true;
+                const mx = (a.x + b.x) * 0.5;
+                const my = (a.y + b.y) * 0.5;
+                const targetType = a.type === "rainbow" ? (b.type === "rainbow" ? "water" : b.type) : a.type;
+                const nextTier = a.tier + 1;
+
+                const newDrop = createDrop(targetType, mx, my, nextTier);
+                newDrop.vy = -45;
+                drops.push(newDrop);
+
+                const col = LIQUIDS[targetType]?.color || "#38bdf8";
+                spawnParticles(mx, my, col, 14, 145);
+                sound.playMerge(combo + 1);
+                vibrate(16);
+
+                const pts = (nextTier === 3 ? 130 : 60) * (checkBonusZone(mx, my) ? 2 : 1);
+                addScore(pts, mx, my, nextTier === 3 ? "✨ SUPER MERGE!" : "💧 MERGE!");
+                break;
+              }
+
+              // Pemisahan fisik + stratifikasi massa jenis (berat turun, ringan naik)
+              const totalMass = a.density + b.density;
+              const shareA = b.density / totalMass;
+              const shareB = a.density / totalMass;
+
+              a.x -= nx * overlap * shareA;
+              a.y -= ny * overlap * shareA;
+              b.x += nx * overlap * shareB;
+              b.y += ny * overlap * shareB;
+
+              // Gaya apung/tenggelam berdasarkan posisi vertikal & massa jenis
+              if (Math.abs(ny) > 0.35) {
+                const topObj = a.y < b.y ? a : b;
+                const botObj = a.y < b.y ? b : a;
+                const diff = topObj.density - botObj.density;
+                if (diff > 0.2) {
+                  const buoy = diff * 135 * dt;
+                  topObj.vy += buoy * 14;
+                  botObj.vy -= buoy * 12;
+                  topObj.vx += (Math.random() - 0.5) * 35;
+                  botObj.vx += (Math.random() - 0.5) * 35;
+                }
+              }
+            }
+          }
+        }
+
+        drops = drops.filter((d) => !d.merged);
+
+        // Cek batas atas (Game Over jika cairan settle di atas garis bahaya)
+        let overflowCount = 0;
+        for (const d of drops) {
+          if (d.age > 1.2 && d.y - d.radius < flask.dangerY) {
+            overflowCount += 1;
+          }
+        }
+        if (overflowCount >= 3 && gameState === "playing") {
+          finishGame(false, 0);
+        }
+      }
+
+      function updateEffects(dt) {
+        if (dropCooldown > 0) {
+          dropCooldown -= dt;
+          if (dropCooldown <= 0) canDrop = true;
+        }
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) combo = 0;
+        }
+        if (overdriveTimer > 0) {
+          overdriveTimer = Math.max(0, overdriveTimer - dt);
+          updateHUD();
+        }
+        if (shakeTimer > 0) {
+          shakeTimer = Math.max(0, shakeTimer - dt);
+        }
+
+        for (const p of particles) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+        }
+        particles = particles.filter((p) => p.life > 0);
+
+        for (const pop of popups) {
+          pop.y += pop.vy * dt;
+          pop.alpha -= dt * 1.15;
+        }
+        popups = popups.filter((pop) => pop.alpha > 0);
+      }
+
+      // =========================================================
+      // 9. RENDERING
+      // =========================================================
+      function getFlaskTheme() {
+        return FLASK_SKINS.find((f) => f.id === save.flaskSkin) || FLASK_SKINS[0];
+      }
+
+      function getLiquidTheme() {
+        return LIQUID_SKINS.find((l) => l.id === save.liquidSkin) || LIQUID_SKINS[0];
+      }
+
+      function drawDrop(d, liquidTheme, isPreview = false) {
+        const meta = LIQUIDS[d.type] || LIQUIDS.water;
+        ctx.save();
+        if (isPreview) ctx.globalAlpha = 0.85;
+
+        if (liquidTheme.glowBlur > 0) {
+          ctx.shadowColor = d.type === "rainbow" ? "#ec4899" : meta.color;
+          ctx.shadowBlur = liquidTheme.glowBlur;
+        }
+
+        const wobble = isPreview ? 0 : Math.sin(d.phase) * 1.4;
+        const rx = d.radius + wobble;
+        const ry = d.radius - wobble * 0.7;
+
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, rx, ry, 0, 0, Math.PI * 2);
+
+        if (d.type === "rainbow") {
+          const grad = ctx.createLinearGradient(d.x - rx, d.y - ry, d.x + rx, d.y + ry);
+          grad.addColorStop(0, "#f43f5e");
+          grad.addColorStop(0.5, "#38bdf8");
+          grad.addColorStop(1, "#fbbf24");
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = meta.color;
+        }
+        ctx.fill();
+
+        // Kilau highlight
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(d.x - rx * 0.3, d.y - ry * 0.3, Math.max(2.5, d.radius * 0.24), 0, Math.PI * 2);
+        ctx.fillStyle = meta.light;
+        ctx.globalAlpha = isPreview ? 0.5 : 0.45;
+        ctx.fill();
+
+        if (liquidTheme.sparkle && !isPreview && Math.random() < 0.25) {
+          ctx.beginPath();
+          ctx.arc(
+            d.x + (Math.random() - 0.5) * rx,
+            d.y + (Math.random() - 0.5) * ry,
+            1.6,
+            0,
+            Math.PI * 2
+          );
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.9;
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        if (shakeTimer > 0) {
+          const sx = (Math.random() - 0.5) * shakeMagnitude * 2;
+          const sy = (Math.random() - 0.5) * shakeMagnitude * 2;
+          ctx.translate(sx, sy);
+        }
+
+        const flaskTheme = getFlaskTheme();
+        const liquidTheme = getLiquidTheme();
+
+        // Tabung / Flask background
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(flask.x, flask.y, flask.w, flask.h, [14, 14, 28, 28]);
+        ctx.fillStyle = flaskTheme.bg;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = overdriveTimer > 0 ? "#f43f5e" : flaskTheme.frame;
+        ctx.stroke();
+
+        // Garis bahaya atas
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(flask.x + 8, flask.dangerY);
+        ctx.lineTo(flask.x + flask.w - 8, flask.dangerY);
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Cincin Zona Bonus 2x di dalam tabung
+        ctx.beginPath();
+        ctx.arc(bonusZone.x, bonusZone.y, bonusZone.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(251, 191, 36, 0.07)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = "rgba(253, 230, 138, 0.7)";
+        ctx.textAlign = "center";
+        ctx.fillText("2X ZONE", bonusZone.x, bonusZone.y + 3);
+        ctx.restore();
+
+        // Garis panduan jatuh
+        if (gameState === "playing") {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(aimX, flask.y + 24);
+          ctx.lineTo(aimX, flask.y + flask.h - 14);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+          ctx.setLineDash([4, 6]);
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawDrop(
+            { type: nextDropType, tier: 1, radius: (LIQUIDS[nextDropType]?.radius || 17), x: aimX, y: flask.y + 16, phase: 0 },
+            liquidTheme,
+            true
+          );
+          ctx.restore();
+        }
+
+        // Tetesan cairan
+        for (const d of drops) {
+          drawDrop(d, liquidTheme, false);
+        }
+
+        // Partikel
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating score popups
+        for (const pop of popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pop.alpha);
+          ctx.font = "800 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================
+      // 10. POINTER & POWER-UP CONTROLS
+      // =========================================================
+      function updateAimFromClientX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const localX = clientX - rect.left;
+        aimX = Math.max(flask.x + 22, Math.min(flask.x + flask.w - 22, localX));
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        sound.ensureContext();
+        updateAimFromClientX(e.clientX);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (gameState !== "playing") return;
+        updateAimFromClientX(e.clientX);
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (gameState !== "playing") return;
+        updateAimFromClientX(e.clientX);
+        dropCurrentLiquid();
+      });
+
+      // Power-up 1: Aduk Tabung (Stir Vortex)
+      document.getElementById("pwStir").addEventListener("click", () => {
+        if (gameState !== "playing" || save.powers.stir <= 0) return;
+        save.powers.stir -= 1;
+        persistSave();
+        const cx = flask.x + flask.w * 0.5;
+        const cy = flask.y + flask.h * 0.65;
+        for (const d of drops) {
+          const dx = d.x - cx;
+          const dy = d.y - cy;
+          d.vx += -dy * 1.45;
+          d.vy += dx * 0.65 - 70;
+        }
+        spawnParticles(cx, cy, "#38bdf8", 18, 170);
+        sound.playReaction(false);
+        vibrate(20);
+        showToast("🌀 Pusaran Aduk Aktif!");
+        updateHUD();
+      });
+
+      // Power-up 2: Katalis Pelangi (Next drop becomes rainbow)
+      document.getElementById("pwRainbow").addEventListener("click", () => {
+        if (gameState !== "playing" || save.powers.rainbow <= 0) return;
+        save.powers.rainbow -= 1;
+        nextDropType = "rainbow";
+        persistSave();
+        spawnParticles(aimX, flask.y + 18, "#ec4899", 14, 120);
+        sound.playMerge(5);
+        vibrate(15);
+        showToast("🌈 Tetesan Katalis Siap Dijatuhkan!");
+        updateHUD();
+      });
+
+      // Power-up 3: Uapkan Atas (Evaporate top drops)
+      document.getElementById("pwEvap").addEventListener("click", () => {
+        if (gameState !== "playing" || save.powers.evap <= 0) return;
+        save.powers.evap -= 1;
+        persistSave();
+        const sorted = [...drops].sort((a, b) => a.y - b.y);
+        const removeCount = Math.min(4, sorted.length);
+        const idsToRemove = new Set(sorted.slice(0, removeCount).map((d) => d.id));
+        for (const d of sorted.slice(0, removeCount)) {
+          spawnParticles(d.x, d.y, "#e0f2fe", 10, 130);
+        }
+        drops = drops.filter((d) => !idsToRemove.has(d.id));
+        sound.playReaction(false);
+        vibrate(20);
+        showToast(`💨 ${removeCount} Cairan Atas Diuapkan!`);
+        updateHUD();
+      });
+
+      // =========================================================
+      // 11. MODALS, SHOP, LEVELS, SHARE & SETTINGS
+      // =========================================================
+      function renderLevelsModal() {
+        const grid = document.getElementById("levelGrid");
+        grid.innerHTML = "";
+        for (const lv of LEVELS) {
+          const unlocked = lv.id <= save.unlockedLevel;
+          const cleared = save.clearedLevels.includes(lv.id);
+          const btn = document.createElement("button");
+          btn.className = `level-card ${!unlocked ? "locked" : ""} ${cleared ? "cleared" : ""}`;
+          btn.disabled = !unlocked;
+          btn.innerHTML = `
+            <div style="font-size:12px; font-weight:800;">${!unlocked ? "🔒 " : cleared ? "✅ " : ""}${lv.title}</div>
+            <div style="font-size:10px; color:#94a3b8; margin:3px 0;">${lv.desc}</div>
+            <div style="font-size:10px; color:#fbbf24; font-weight:700;">Hadiah: +${lv.reward} Koin</div>
+          `;
+          btn.addEventListener("click", () => startNewGame("level", lv));
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderShopModal() {
+        document.getElementById("shopCoinDisplay").textContent = save.coins.toLocaleString("id-ID");
+
+        const flaskList = document.getElementById("flaskShopList");
+        flaskList.innerHTML = "";
+        for (const item of FLASK_SKINS) {
+          const owned = save.unlockedFlasks.includes(item.id);
+          const equipped = save.flaskSkin === item.id;
+          const row = document.createElement("div");
+          row.className = "shop-item";
+          row.innerHTML = `
+            <div>
+              <div style="font-size:12px; font-weight:800;">${item.name}</div>
+              <div style="font-size:10px; color:#94a3b8;">${item.price === 0 ? "Gratis" : `${item.price} Koin`}</div>
+            </div>
+          `;
+          const btn = document.createElement("button");
+          btn.className = `shop-chip ${equipped ? "equipped" : !owned ? "locked-btn" : ""}`;
+          btn.textContent = equipped ? "Dipakai" : owned ? "Pakai" : `Beli (${item.price})`;
+          btn.addEventListener("click", () => {
+            if (equipped) return;
+            if (owned) {
+              save.flaskSkin = item.id;
+            } else if (save.coins >= item.price) {
+              save.coins -= item.price;
+              save.unlockedFlasks.push(item.id);
+              save.flaskSkin = item.id;
+              showToast(`🧪 ${item.name} terbuka!`);
+            } else {
+              showToast("Koin belum cukup!");
+              return;
+            }
+            persistSave();
+            updateHUD();
+            renderShopModal();
+          });
+          row.appendChild(btn);
+          flaskList.appendChild(row);
+        }
+
+        const liqList = document.getElementById("liquidShopList");
+        liqList.innerHTML = "";
+        for (const item of LIQUID_SKINS) {
+          const owned = save.unlockedLiquids.includes(item.id);
+          const equipped = save.liquidSkin === item.id;
+          const row = document.createElement("div");
+          row.className = "shop-item";
+          row.innerHTML = `
+            <div>
+              <div style="font-size:12px; font-weight:800;">${item.name}</div>
+              <div style="font-size:10px; color:#94a3b8;">${item.price === 0 ? "Gratis" : `${item.price} Koin`}</div>
+            </div>
+          `;
+          const btn = document.createElement("button");
+          btn.className = `shop-chip ${equipped ? "equipped" : !owned ? "locked-btn" : ""}`;
+          btn.textContent = equipped ? "Dipakai" : owned ? "Pakai" : `Beli (${item.price})`;
+          btn.addEventListener("click", () => {
+            if (equipped) return;
+            if (owned) {
+              save.liquidSkin = item.id;
+            } else if (save.coins >= item.price) {
+              save.coins -= item.price;
+              save.unlockedLiquids.push(item.id);
+              save.liquidSkin = item.id;
+              showToast(`✨ Gaya ${item.name} aktif!`);
+            } else {
+              showToast("Koin belum cukup!");
+              return;
+            }
+            persistSave();
+            updateHUD();
+            renderShopModal();
+          });
+          row.appendChild(btn);
+          liqList.appendChild(row);
+        }
+
+        const extraList = document.getElementById("extraShopList");
+        extraList.innerHTML = "";
+        const refillRow = document.createElement("div");
+        refillRow.className = "shop-item";
+        refillRow.innerHTML = `
+          <div>
+            <div style="font-size:12px; font-weight:800;">⚡ Isi Ulang Semua Power-Up (+2)</div>
+            <div style="font-size:10px; color:#94a3b8;">Aduk, Katalis & Uapkan masing-masing +2</div>
+          </div>
+        `;
+        const refillBtn = document.createElement("button");
+        refillBtn.className = "shop-chip locked-btn";
+        refillBtn.textContent = "Beli (150)";
+        refillBtn.addEventListener("click", () => {
+          if (save.coins < 150) {
+            showToast("Koin belum cukup!");
+            return;
+          }
+          save.coins -= 150;
+          save.powers.stir += 2;
+          save.powers.rainbow += 2;
+          save.powers.evap += 2;
+          persistSave();
+          updateHUD();
+          renderShopModal();
+          showToast("⚡ Semua Power-Up bertambah +2!");
+        });
+        refillRow.appendChild(refillBtn);
+        extraList.appendChild(refillRow);
+      }
+
+      async function shareChallenge() {
+        const targetScore = Math.max(score, save.bestScore, 500);
+        const baseUrl = window.location.origin + window.location.pathname;
+        const link = `${baseUrl}?challenge=${targetScore}`;
+        const text = `Aku mencetak ${score.toLocaleString("id-ID")} poin (Best: ${save.bestScore.toLocaleString("id-ID")}) di Liquid Gravity! Bisa kalahkan target ${targetScore.toLocaleString("id-ID")} poin? ${link}`;
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Liquid Gravity Challenge", text, url: link });
+            showToast("Tantangan berhasil dibagikan!");
+            return;
+          } catch (_) {}
+        }
+
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Tautan tantangan disalin ke clipboard!");
+        } catch (_) {
+          showToast("Salin URL: " + link);
+        }
+      }
+
+      // Event bindings
+      document.getElementById("btnPlayEndless").addEventListener("click", () => startNewGame("endless", null));
+      document.getElementById("btnRetry").addEventListener("click", () => startNewGame(mode, currentLevel));
+      document.getElementById("btnEndMenu").addEventListener("click", () => {
+        gameState = "menu";
+        closeAllOverlays();
+        setOverlay("startOverlay", true);
+      });
+
+      document.getElementById("btnReviveAd").addEventListener("click", async () => {
+        const ok = await window.WebPortalBridge.showRewardedAd("revive");
+        if (ok) {
+          reviveUsed = true;
+          const cutY = flask.y + flask.h * 0.48;
+          drops = drops.filter((d) => d.y > cutY);
+          gameState = "playing";
+          closeAllOverlays();
+          updateHUD();
+          window.WebPortalBridge.gameplayStart();
+          showToast("✨ Bagian atas tabung dibersihkan! Lanjut!");
+        }
+      });
+
+      document.getElementById("navLevels").addEventListener("click", () => {
+        if (gameState === "playing") gameState = "paused";
+        renderLevelsModal();
+        setOverlay("levelsOverlay", true);
+      });
+      document.getElementById("btnOpenLevelsFromStart").addEventListener("click", () => {
+        renderLevelsModal();
+        setOverlay("levelsOverlay", true);
+      });
+      document.getElementById("closeLevelsBtn").addEventListener("click", () => {
+        setOverlay("levelsOverlay", false);
+        if (drops.length > 0 && gameState === "paused") gameState = "playing";
+      });
+
+      document.getElementById("navShop").addEventListener("click", () => {
+        if (gameState === "playing") gameState = "paused";
+        renderShopModal();
+        setOverlay("shopOverlay", true);
+      });
+      document.getElementById("btnOpenShopFromStart").addEventListener("click", () => {
+        renderShopModal();
+        setOverlay("shopOverlay", true);
+      });
+      document.getElementById("closeShopBtn").addEventListener("click", () => {
+        setOverlay("shopOverlay", false);
+        if (drops.length > 0 && gameState === "paused") gameState = "playing";
+      });
+
+      document.getElementById("navShare").addEventListener("click", shareChallenge);
+      document.getElementById("btnShareScore").addEventListener("click", shareChallenge);
+
+      document.getElementById("btnPause").addEventListener("click", () => {
+        if (gameState === "playing") gameState = "paused";
+        const hBtn = document.getElementById("toggleHapticBtn");
+        hBtn.textContent = save.hapticEnabled ? "AKTIF" : "MATI";
+        setOverlay("infoOverlay", true);
+      });
+
+      document.getElementById("navInfo").addEventListener("click", () => {
+        if (gameState === "playing") gameState = "paused";
+        const hBtn = document.getElementById("toggleHapticBtn");
+        hBtn.textContent = save.hapticEnabled ? "AKTIF" : "MATI";
+        setOverlay("infoOverlay", true);
+      });
+
+      document.getElementById("toggleHapticBtn").addEventListener("click", () => {
+        save.hapticEnabled = !save.hapticEnabled;
+        persistSave();
+        document.getElementById("toggleHapticBtn").textContent = save.hapticEnabled ? "AKTIF" : "MATI";
+      });
+
+      document.getElementById("btnPrivacyPolicy").addEventListener("click", () => {
+        alert(
+          "Kebijakan Privasi Liquid Gravity:\n\n" +
+          "1. Penyimpanan Data: Skor tertinggi, koin, dan progres level disimpan secara lokal di browser/perangkat Anda (localStorage).\n" +
+          "2. Iklan & Portal: Jika dimainkan melalui portal game atau aplikasi terhubung, penyedia platform/iklan dapat memproses data teknis anonim sesuai kebijakan masing-masing."
+        );
+      });
+
+      document.getElementById("btnResetSave").addEventListener("click", () => {
+        if (confirm("Reset seluruh skor, koin, dan skin ke awal?")) {
+          save = structuredClone(DEFAULT_SAVE);
+          persistSave();
+          updateHUD();
+          renderShopModal();
+          renderLevelsModal();
+          showToast("Progres telah direset.");
+        }
+      });
+
+      document.getElementById("closeInfoBtn").addEventListener("click", () => {
+        setOverlay("infoOverlay", false);
+        if (drops.length > 0 && gameState === "paused") {
+          gameState = "playing";
+        }
+      });
+
+      document.getElementById("btnSound").addEventListener("click", () => {
+        save.soundEnabled = !save.soundEnabled;
+        sound.enabled = save.soundEnabled;
+        persistSave();
+        document.getElementById("btnSound").textContent = save.soundEnabled ? "🔊" : "🔇";
+        if (save.soundEnabled) sound.ensureContext();
+      });
+
+      document.getElementById("btnInstallPwa").addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById("btnInstallPwa").style.display = "none";
+      });
+
+      // =========================================================
+      // 12. MAIN LOOP
+      // =========================================================
+      document.getElementById("btnSound").textContent = save.soundEnabled ? "🔊" : "🔇";
+      updateHUD();
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        if (gameState === "playing") {
+          stepPhysics(dt);
+        }
+        updateEffects(dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
